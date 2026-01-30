@@ -13,10 +13,11 @@ SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'django-insecure-change-me-in-p
 
 # Environment detection
 IS_VERCEL = 'VERCEL_ENV' in os.environ
+IS_DOCKER = os.environ.get('DATABASE_URL', '').startswith('postgresql')
 DEBUG = not IS_VERCEL
 
 # Allowed hosts
-ALLOWED_HOSTS = ['*'] if IS_VERCEL else ['127.0.0.1', 'localhost']
+ALLOWED_HOSTS = ['*'] if (IS_VERCEL or IS_DOCKER) else ['127.0.0.1', 'localhost']
 
 # Application definition
 INSTALLED_APPS = [
@@ -65,6 +66,7 @@ WSGI_APPLICATION = 'banking_system.wsgi.app'
 
 # Database
 if IS_VERCEL or os.environ.get('DATABASE_URL'):
+    _db_options = {'sslmode': 'require'} if IS_VERCEL else {}
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.postgresql',
@@ -73,9 +75,7 @@ if IS_VERCEL or os.environ.get('DATABASE_URL'):
             'PASSWORD': os.environ.get('DB_PASSWORD'),
             'HOST': os.environ.get('DB_HOST'),
             'PORT': os.environ.get('DB_PORT', '5432'),
-            'OPTIONS': {
-                'sslmode': 'require',
-            },
+            'OPTIONS': _db_options,
             'CONN_MAX_AGE': 0,
         }
     }
@@ -131,3 +131,7 @@ DEFAULT_AUTO_FIELD = 'django.db.models.AutoField'
 
 # Email
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+
+# Celery
+CELERY_BROKER_URL = os.environ.get('CELERY_BROKER_URL', 'redis://localhost:6379/0')
+CELERY_RESULT_BACKEND = CELERY_BROKER_URL

@@ -1,6 +1,6 @@
 from django.utils import timezone
 
-from celery.decorators import task
+from celery import shared_task as task
 
 from accounts.models import UserBankAccount
 from transactions.constants import INTEREST
