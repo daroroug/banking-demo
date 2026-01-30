@@ -28,8 +28,10 @@ python manage.py seed_data || true
 echo "Collecting static files..."
 python manage.py collectstatic --noinput
 
-echo "Starting gunicorn..."
+echo "Starting server..."
 exec gunicorn banking_system.wsgi:application \
     --bind 0.0.0.0:8000 \
-    --workers 2 \
-    --timeout 120
+    --workers 1 \
+    --threads 4 \
+    --timeout 120 \
+    --preload
