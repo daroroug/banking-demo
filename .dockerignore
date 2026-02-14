@@ -1,0 +1,9 @@
+node_modules
+create-react-app
+.git
+*.pyc
+__pycache__
+db.sqlite3
+*.md
+imgs
+.env

@@ -1,0 +1,67 @@
+services:
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: banking
+      POSTGRES_USER: banking_user
+      POSTGRES_PASSWORD: banking_pass
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U banking_user -d banking"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: "postgresql://banking_user:banking_pass@db:5432/banking"
+      DB_NAME: banking
+      DB_USER: banking_user
+      DB_PASSWORD: banking_pass
+      DB_HOST: db
+      DB_PORT: "5432"
+      DJANGO_SECRET_KEY: "docker-demo-secret-key-not-for-production"
+      CELERY_BROKER_URL: "redis://redis:6379/0"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  celery:
+    build: .
+    entrypoint: []
+    command: celery -A banking_system worker -l info
+    environment:
+      DATABASE_URL: "postgresql://banking_user:banking_pass@db:5432/banking"
+      DB_NAME: banking
+      DB_USER: banking_user
+      DB_PASSWORD: banking_pass
+      DB_HOST: db
+      DB_PORT: "5432"
+      DJANGO_SECRET_KEY: "docker-demo-secret-key-not-for-production"
+      CELERY_BROKER_URL: "redis://redis:6379/0"
+    depends_on:
+      web:
+        condition: service_started
+      redis:
+        condition: service_healthy
+
+volumes:
+  pgdata:
